@@ -1,0 +1,60 @@
+import mongoose from 'mongoose';
+
+const bookingSchema = new mongoose.Schema({
+    senderName: {
+        type: String,
+        required: true,
+    },
+    senderPhone: {
+        type: String,
+        required: true,
+    },
+    senderPincode: {
+        type: String,
+        required: true,
+    },
+    recipientName: {
+        type: String,
+        required: true,
+    },
+    recipientPhone: {
+        type: String,
+        required: true,
+    },
+    recipientPincode: {
+        type: String,
+        required: true,
+    },
+    pickupAddress: {
+        type: String,
+        required: true,
+    },
+    deliveryAddress: {
+        type: String,
+        required: true,
+    },
+    parcelWeight: {
+        type: Number,
+        required: true,
+    },
+    deliveryTime: {
+        type: String,
+        required: true,
+    },
+    pickupLocation: {
+        lat: { type: Number, required: true },
+        lng: { type: Number, required: true },
+    },
+    deliveryLocation: {
+        lat: { type: Number, required: true },
+        lng: { type: Number, required: true },
+    },
+    pickupDateTime: {
+        date: { type: Date, required: true }, // Using Date type for date
+        timeSlot: { type: String, required: true }, // Assuming timeSlot is a string
+    },
+}, { timestamps: true });
+
+const Booking = mongoose.models.Booking || mongoose.model('Booking', bookingSchema);
+
+export default Booking;

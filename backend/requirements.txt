@@ -1,0 +1,5 @@
+# The pickled model was saved with scikit-learn 1.2.2; use Python 3.11.
+flask>=3.0,<4
+numpy>=1.24,<2
+pandas>=2.0,<2.3
+scikit-learn==1.2.2
