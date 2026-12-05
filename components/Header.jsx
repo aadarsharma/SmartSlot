@@ -33,9 +33,9 @@ export default function Header() {
   return (
     <header className="print:hidden sticky top-0 z-40 border-b border-line bg-page/80 backdrop-blur-xl">
       <div className="mx-auto flex max-w-5xl items-center justify-between gap-3 px-5 py-3">
-        <Link href="/" className="flex items-center gap-2">
-          <Image src="/icon.svg" alt="" width={28} height={28} />
-          <span className="text-lg font-bold tracking-tight text-ink">SmartSlot</span>
+        <Link href="/" aria-label="SmartSlot home" className="flex items-center gap-2.5">
+          <Image src="/icon.svg" alt="" width={30} height={30} className="rounded-[7px] dark:ring-1 dark:ring-white/20" />
+          <span className="text-xl font-semibold tracking-[-0.04em] text-ink">smartslot</span>
         </Link>
         <div className="flex items-center gap-2">
           <nav className="hidden gap-1 md:flex">{links}</nav>

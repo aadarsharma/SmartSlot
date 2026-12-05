@@ -30,7 +30,11 @@ export default function ShippingLabel({ params }) {
             </div>
             {/* Always black on white so it prints cleanly in either theme. */}
             <article className="rounded-2xl border-2 border-black bg-white p-6 text-black">
-                <p className="text-sm font-bold uppercase tracking-widest">SmartSlot</p>
+                <p className="flex items-center gap-2 text-lg font-semibold tracking-[-0.04em]">
+                    {/* A plain img so it is ready as soon as the label prints. */}
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src="/icon.svg" alt="" className="h-7 w-7" /> smartslot
+                </p>
                 <p className="mt-4 text-xs uppercase">Deliver to</p>
                 <p className="text-2xl font-bold">{booking.recipientName}</p>
                 <p className="break-words">{booking.deliveryAddress}</p>

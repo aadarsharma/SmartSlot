@@ -19,7 +19,7 @@ export const metadata = {
     title: "SmartSlot",
     description,
     url: "/",
-    images: [{ url: "/logo.png", width: 957, height: 602, alt: "SmartSlot logo" }],
+    images: [{ url: "/logo.png", width: 1200, height: 630, alt: "SmartSlot logo" }],
     siteName: "SmartSlot",
     type: "website",
   },

@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="public/logo.png" alt="SmartSlot" width="520">
+</p>
+
 # SmartSlot
 
 Book a parcel, choose a two-hour delivery window, and change it if plans change.
