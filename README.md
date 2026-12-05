@@ -25,9 +25,29 @@ SmartSlot is a student prototype that explores how to reduce missed postal deliv
 - Sharing of tracking links through your SMS or email app
 - An experimental delivery time estimate on the operations dashboard, from a linear regression model
 
-| Tracking | Mobile |
+## Screenshots
+
+All data shown is made up.
+
+### Pick a date and window, with live availability
+
+<img src="docs/screenshots/booking.png" alt="Delivery date and window picker showing places left" width="600">
+
+### Track, reschedule and leave instructions
+
+<img src="docs/screenshots/tracking.png" alt="Tracking page with progress, route map, rescheduling and sharing" width="800">
+
+### Operations dashboard
+
+<img src="docs/screenshots/operations.png" alt="Operations dashboard with filters, counts and load per delivery window" width="800">
+
+| Shipping label | My deliveries on a phone |
 |---|---|
-| <img src="docs/screenshots/tracking.png" alt="Tracking page" width="560"> | <img src="docs/screenshots/mobile-deliveries.png" alt="My Deliveries on a phone" width="220"> |
+| <img src="docs/screenshots/label.png" alt="Printable shipping label with QR code" width="420"> | <img src="docs/screenshots/mobile-deliveries.png" alt="My Deliveries on a phone" width="220"> |
+
+### Dark mode
+
+<img src="docs/screenshots/home-dark.png" alt="Home page in dark mode" width="800">
 
 ## Tech stack
 
