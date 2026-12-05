@@ -5,6 +5,7 @@ import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import ChangeSlotTime from "@/components/ChangeSlotTime";
+import Instructions from "@/components/Instructions";
 import StatusBadge from "@/components/StatusBadge";
 import TrackingTools from "@/components/TrackingTools";
 import { distanceKm } from "@/lib/geo";
@@ -75,7 +76,7 @@ export default function TrackingDetail({ params }) {
         ["To", booking.recipientName],
         ["Delivery address", booking.deliveryAddress],
         ["Pickup", `${formatDate(booking.pickupDateTime.date)}, ${booking.pickupDateTime.timeSlot}`],
-        ["Delivery window", booking.deliveryTime],
+        ["Delivery", `${booking.deliveryDate ? `${formatDate(booking.deliveryDate)}, ` : ""}${booking.deliveryTime}`],
         ["Weight", `${booking.parcelWeight} kg`],
         ["Distance", `${distanceKm(booking.pickupLocation, booking.deliveryLocation).toFixed(1)} km (straight line)`],
     ];
@@ -118,9 +119,16 @@ export default function TrackingDetail({ params }) {
                     <section className="card">
                         <h2 className="mb-4 text-lg font-semibold">Reschedule</h2>
                         {LOCKED_STATUSES.includes(status)
-                            ? <p className="text-sm text-body">The delivery window can no longer be changed.</p>
-                            : <ChangeSlotTime trackingNumber={data.trackingNumber} current={booking.deliveryTime} onUpdated={load} />}
+                            ? <p className="text-sm text-body">The delivery can no longer be moved.</p>
+                            : <ChangeSlotTime trackingNumber={data.trackingNumber} minDate={booking.pickupDateTime.date.slice(0, 10)} onUpdated={load} />}
                     </section>
+
+                    {!FINISHED_STATUSES.includes(status) && (
+                        <section className="card">
+                            <h2 className="mb-4 text-lg font-semibold">Delivery instructions</h2>
+                            <Instructions trackingNumber={data.trackingNumber} booking={booking} onSaved={load} />
+                        </section>
+                    )}
 
                     <section className="card">
                         <h2 className="mb-4 text-lg font-semibold">Updates</h2>

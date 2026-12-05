@@ -5,7 +5,7 @@ import { NextResponse } from 'next/server';
 
 // Only what the tracking pages display. Phone numbers are deliberately left out.
 const PUBLIC_BOOKING_FIELDS =
-    'senderName recipientName pickupLocation deliveryLocation pickupDateTime deliveryAddress parcelWeight deliveryTime';
+    'senderName recipientName pickupLocation deliveryLocation pickupDateTime deliveryAddress recipientPincode parcelWeight deliveryTime deliveryDate dropPreference deliveryNote';
 
 export async function GET(req, { params }) {
     try {

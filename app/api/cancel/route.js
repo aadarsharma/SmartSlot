@@ -1,5 +1,7 @@
 import connectDB from '@/lib/dbConnect';
+import Booking from '@/models/Booking';
 import Tracking from '@/models/Tracking';
+import { releaseSlot } from '@/lib/capacity';
 import { LOCKED_STATUSES } from '@/lib/status';
 import { NextResponse } from 'next/server';
 
@@ -20,7 +22,11 @@ export async function POST(request) {
                 $push: { updates: { location: 'Online', description: 'Booking cancelled.' } },
             },
         );
-        if (cancelled) return NextResponse.json({ success: true });
+        if (cancelled) {
+            const booking = await Booking.findById(cancelled.bookingId);
+            if (booking) await releaseSlot(booking.deliveryDate, booking.deliveryTime);
+            return NextResponse.json({ success: true });
+        }
 
         return (await Tracking.exists({ trackingNumber }))
             ? fail('This booking can no longer be cancelled', 409)

@@ -49,6 +49,14 @@ const bookingSchema = new mongoose.Schema({
         type: String,
         required: true,
     },
+    // YYYY-MM-DD in Indian time. Absent on older bookings.
+    deliveryDate: String,
+    dropPreference: {
+        type: String,
+        enum: ['handover', 'neighbour', 'security', 'door'],
+        default: 'handover',
+    },
+    deliveryNote: { type: String, trim: true, maxlength: 200 },
     pickupLocation: {
         lat: { type: Number, required: true },
         lng: { type: Number, required: true },

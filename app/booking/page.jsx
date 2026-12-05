@@ -5,10 +5,10 @@ import { useCallback, useState } from "react";
 import { FaCheckCircle, FaMapMarkerAlt } from "react-icons/fa";
 import DateTimePicker from "@/components/DateTimePicker";
 import LocationModal from "@/components/LocationModal";
+import SlotPicker from "@/components/SlotPicker";
 import SuccessModal from "@/components/SuccessModal";
 import { distanceKm } from "@/lib/geo";
 import { saveBooking } from "@/lib/savedBookings";
-import { DELIVERY_SLOTS } from "@/lib/timeSlots";
 
 const DEFAULT_CENTER = { lat: 18.5204, lng: 73.8567 }; // Pune
 
@@ -23,7 +23,8 @@ const EMPTY_FORM = {
   pickupAddress: "",
   deliveryAddress: "",
   parcelWeight: "",
-  deliveryTime: DELIVERY_SLOTS[0],
+  deliveryDate: "",
+  deliveryTime: "",
   pickupLocation: null,
   deliveryLocation: null,
   pickupDateTime: { date: "", timeSlot: "" },
@@ -58,6 +59,7 @@ export default function SendParcel() {
   const [form, setForm] = useState(EMPTY_FORM);
   const [picking, setPicking] = useState(null); // { field, title, start }
   const [error, setError] = useState("");
+  const [version, setVersion] = useState(0); // bumps to reload availability
   const [isLoading, setIsLoading] = useState(false);
   const [confirmation, setConfirmation] = useState(null); // { trackingId, email }
 
@@ -87,10 +89,16 @@ export default function SendParcel() {
         email: data.booking.recipientEmail && { address: data.booking.recipientEmail, sent: data.emailSent },
       });
       setForm(EMPTY_FORM);
+      setVersion((v) => v + 1);
     } catch (err) {
-      setError(err.response?.status === 400
-        ? "Some details were not accepted. Please check the form."
+      const { status, data } = err.response ?? {};
+      setError(status === 400 || status === 409
+        ? data?.error || "Some details were not accepted. Please check the form."
         : "We couldn't save your booking. Please try again in a moment.");
+      if (status === 409) {
+        set("deliveryTime", "");
+        setVersion((v) => v + 1);
+      }
     } finally {
       setIsLoading(false);
     }
@@ -149,11 +157,9 @@ export default function SendParcel() {
 
         <Section title="Delivery">
           {address("deliveryAddress", "Delivery address", "deliveryLocation")}
-          <div>
-            <label className="label" htmlFor="deliveryTime">Delivery window</label>
-            <select id="deliveryTime" className="input" value={form.deliveryTime} onChange={(e) => set("deliveryTime", e.target.value)}>
-              {DELIVERY_SLOTS.map((slot) => <option key={slot}>{slot}</option>)}
-            </select>
+          <div className="sm:col-span-2">
+            <SlotPicker date={form.deliveryDate} slot={form.deliveryTime} minDate={form.pickupDateTime.date} version={version}
+              onChange={({ date, slot }) => setForm((current) => ({ ...current, deliveryDate: date, deliveryTime: slot }))} />
           </div>
           {input("parcelWeight", "Parcel weight (kg)", { type: "number", min: "0.01", step: "0.01" })}
         </Section>

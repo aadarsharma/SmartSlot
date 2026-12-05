@@ -1,6 +1,7 @@
 import connectDB from '@/lib/dbConnect';
+import Booking from '@/models/Booking';
 import Tracking from '@/models/Tracking';
-import '@/models/Booking'; // registers the model used by populate()
+import { releaseSlot } from '@/lib/capacity';
 import { requireApiKey } from '@/lib/requireApiKey';
 import { STATUS_LABELS } from '@/lib/status';
 import { NextResponse } from 'next/server';
@@ -18,8 +19,12 @@ export async function GET(request) {
         await connectDB();
         const parcels = await Tracking.find()
             .sort({ createdAt: -1 })
-            .limit(100)
-            .populate('bookingId', 'recipientName deliveryAddress deliveryTime pickupDateTime');
+            .limit(500)
+            .populate({
+                path: 'bookingId',
+                model: Booking,
+                select: 'recipientName recipientPhone recipientPincode deliveryAddress pickupLocation deliveryLocation deliveryDate deliveryTime dropPreference deliveryNote pickupDateTime',
+            });
         return NextResponse.json(parcels.filter((parcel) => parcel.bookingId));
     } catch (error) {
         console.error('Error listing parcels:', error);
@@ -39,8 +44,9 @@ export async function PATCH(request) {
 
     try {
         await connectDB();
+        // A cancelled booking has given up its place, so it stays cancelled.
         const updated = await Tracking.findOneAndUpdate(
-            { trackingNumber },
+            { trackingNumber, status: { $ne: 'Cancelled' } },
             {
                 status,
                 $push: {
@@ -51,7 +57,16 @@ export async function PATCH(request) {
                 },
             },
         );
-        return updated ? NextResponse.json({ success: true }) : fail('Tracking number not found', 404);
+        if (!updated) {
+            return (await Tracking.exists({ trackingNumber }))
+                ? fail('This booking is cancelled and cannot be reopened', 409)
+                : fail('Tracking number not found', 404);
+        }
+        if (status === 'Cancelled') {
+            const booking = await Booking.findById(updated.bookingId);
+            if (booking) await releaseSlot(booking.deliveryDate, booking.deliveryTime);
+        }
+        return NextResponse.json({ success: true });
     } catch (error) {
         console.error('Error updating status:', error);
         return fail('Something went wrong', 500);

@@ -3,10 +3,10 @@ import { FaArrowRight, FaCheck } from "react-icons/fa";
 import { DELIVERY_SLOTS } from "@/lib/timeSlots";
 
 const STEPS = [
-  ["Book", "Add both addresses and pin them on the map. The distance is worked out as you go."],
+  ["Book", "Pin both addresses on the map, then pick a delivery date and a window with places free."],
   ["Share", "Send the tracking link by email, SMS or QR code. Nobody needs an account."],
   ["Follow", "The tracking page refreshes itself and shows the route and every update."],
-  ["Adjust", "Plans changed? Move the delivery window or cancel before it goes out."],
+  ["Adjust", "Plans changed? Move the date or window, leave instructions, or cancel."],
 ];
 
 const PRINCIPLES = [

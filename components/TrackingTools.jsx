@@ -1,8 +1,9 @@
 "use client";
 
+import Link from "next/link";
 import QRCode from "qrcode";
 import { useEffect, useState } from "react";
-import { downloadPickupEvent } from "@/lib/calendar";
+import { downloadDeliveryEvent } from "@/lib/calendar";
 import { shareBooking } from "@/lib/shareLinks";
 import { LOCKED_STATUSES } from "@/lib/status";
 
@@ -44,10 +45,13 @@ export default function TrackingTools({ trackingNumber, booking, status, onChang
                 <button type="button" className="btn-secondary col-span-2" onClick={copy}>{copied ? "Link copied" : "Copy link"}</button>
                 <button type="button" className="btn-secondary" onClick={() => shareBooking("sms", trackingNumber)}>SMS</button>
                 <button type="button" className="btn-secondary" onClick={() => shareBooking("email", trackingNumber)}>Email</button>
-                <button type="button" className="btn-secondary col-span-2"
-                    onClick={() => downloadPickupEvent({ ...booking.pickupDateTime, trackingNumber })}>
-                    Add pickup to calendar
-                </button>
+                {booking.deliveryDate && (
+                    <button type="button" className="btn-secondary col-span-2"
+                        onClick={() => downloadDeliveryEvent({ date: booking.deliveryDate, slot: booking.deliveryTime, trackingNumber })}>
+                        Add delivery to calendar
+                    </button>
+                )}
+                <Link href={`/label/${trackingNumber}`} className="btn-secondary col-span-2">Shipping label</Link>
             </div>
             {!LOCKED_STATUSES.includes(status) && (
                 <button type="button" className="mt-4 w-full text-sm text-red-600 underline underline-offset-4 dark:text-red-400" onClick={cancel}>

@@ -29,11 +29,6 @@ yarn-error.log*
 .env
 .env*.local
 
-# python
-__pycache__/
-*.pyc
-.venv/
-
 # vercel
 .vercel
 

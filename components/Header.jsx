@@ -31,7 +31,7 @@ export default function Header() {
   });
 
   return (
-    <header className="sticky top-0 z-40 border-b border-line bg-page/80 backdrop-blur-xl">
+    <header className="print:hidden sticky top-0 z-40 border-b border-line bg-page/80 backdrop-blur-xl">
       <div className="mx-auto flex max-w-5xl items-center justify-between gap-3 px-5 py-3">
         <Link href="/" className="flex items-center gap-2">
           <Image src="/icon.svg" alt="" width={28} height={28} />

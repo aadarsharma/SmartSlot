@@ -64,7 +64,7 @@ export default function Delivery() {
         </div>
         {booking && (
           <p className="mt-3 text-sm">
-            Pickup {formatDate(booking.pickupDateTime.date)} · Delivery {booking.deliveryTime}
+            Pickup {formatDate(booking.pickupDateTime.date)} · Delivery {booking.deliveryDate && `${formatDate(booking.deliveryDate)}, `}{booking.deliveryTime}
           </p>
         )}
         {latest && (
@@ -77,7 +77,7 @@ export default function Delivery() {
             <>
               <Link href={`/tracking/${encodeURIComponent(id)}`} className="btn-primary">Track</Link>
               {!LOCKED_STATUSES.includes(data.status) && (
-                <button type="button" className="btn-secondary" onClick={() => setSelectedId(id)}>Change time</button>
+                <button type="button" className="btn-secondary" onClick={() => setSelectedId(id)}>Reschedule</button>
               )}
               <button type="button" className="btn-secondary" onClick={() => shareBooking('sms', id)}>Share via SMS</button>
               <button type="button" className="btn-secondary" onClick={() => shareBooking('email', id)}>Share via email</button>
@@ -115,11 +115,11 @@ export default function Delivery() {
       {renderSection('Upcoming', active, <>Nothing scheduled. <Link href="/booking" className="font-semibold text-accent">Send a parcel</Link>.</>)}
       {renderSection('Past', past, 'No past deliveries yet.')}
 
-      <Modal isOpen={Boolean(selected)} onClose={closeModal} title="Change delivery window">
+      <Modal isOpen={Boolean(selected)} onClose={closeModal} title="Reschedule delivery">
         {selected && (
           <ChangeTimeSlot
             trackingNumber={selected.id}
-            current={selected.data?.bookingId.deliveryTime}
+            minDate={selected.data?.bookingId.pickupDateTime.date.slice(0, 10)}
             onUpdated={() => {
               closeModal();
               refresh();
