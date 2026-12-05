@@ -26,7 +26,7 @@ export default function TrackingPage() {
 
   return (
     <div className="page max-w-2xl">
-      <h1 className="text-3xl font-bold">Track a parcel</h1>
+      <h1 className="title">Track a parcel</h1>
       <form onSubmit={handleSubmit} className="card mt-6">
         <label className="label" htmlFor="trackingNumber">Tracking number</label>
         <div className="flex flex-col gap-3 sm:flex-row">
@@ -34,8 +34,8 @@ export default function TrackingPage() {
             onChange={(e) => setTrackingNumber(e.target.value)} placeholder="Paste your tracking number" />
           <button className="btn-primary">Track</button>
         </div>
-        <p className="mt-4 text-sm text-slate-600">
-          Booked from this browser? Find it under <Link href="/manage" className="font-semibold text-brand-700 hover:underline">My Deliveries</Link>.
+        <p className="mt-4 text-sm text-body">
+          Booked from this browser? Find it under <Link href="/manage" className="font-semibold text-accent hover:underline">My Deliveries</Link>.
         </p>
       </form>
     </div>

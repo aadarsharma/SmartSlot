@@ -6,6 +6,7 @@ import { FaCheckCircle, FaMapMarkerAlt } from "react-icons/fa";
 import DateTimePicker from "@/components/DateTimePicker";
 import LocationModal from "@/components/LocationModal";
 import SuccessModal from "@/components/SuccessModal";
+import { distanceKm } from "@/lib/geo";
 import { saveBooking } from "@/lib/savedBookings";
 import { DELIVERY_SLOTS } from "@/lib/timeSlots";
 
@@ -17,6 +18,7 @@ const EMPTY_FORM = {
   senderPincode: "",
   recipientName: "",
   recipientPhone: "",
+  recipientEmail: "",
   recipientPincode: "",
   pickupAddress: "",
   deliveryAddress: "",
@@ -57,11 +59,11 @@ export default function SendParcel() {
   const [picking, setPicking] = useState(null); // { field, title, start }
   const [error, setError] = useState("");
   const [isLoading, setIsLoading] = useState(false);
-  const [trackingId, setTrackingId] = useState(null);
+  const [confirmation, setConfirmation] = useState(null); // { trackingId, email }
 
   const set = (name, value) => setForm((current) => ({ ...current, [name]: value }));
   const closePicker = useCallback(() => setPicking(null), []);
-  const closeSuccess = useCallback(() => setTrackingId(null), []);
+  const closeSuccess = useCallback(() => setConfirmation(null), []);
 
   const openPicker = async (field, address, title) => {
     const start = form[field] ?? (await geocode(address)) ?? DEFAULT_CENTER;
@@ -80,7 +82,10 @@ export default function SendParcel() {
     try {
       const { data } = await axios.post("/api/booking", form);
       saveBooking(data.tracking.trackingNumber);
-      setTrackingId(data.tracking.trackingNumber);
+      setConfirmation({
+        trackingId: data.tracking.trackingNumber,
+        email: data.booking.recipientEmail && { address: data.booking.recipientEmail, sent: data.emailSent },
+      });
       setForm(EMPTY_FORM);
     } catch (err) {
       setError(err.response?.status === 400
@@ -109,7 +114,7 @@ export default function SendParcel() {
             <FaMapMarkerAlt aria-hidden /> {location ? "Adjust pin" : "Set on map"}
           </button>
           {location && (
-            <span className="flex items-center gap-1.5 text-sm text-emerald-700">
+            <span className="flex items-center gap-1.5 text-sm text-emerald-700 dark:text-emerald-400">
               <FaCheckCircle aria-hidden /> Pinned at {location.lat.toFixed(4)}, {location.lng.toFixed(4)}
             </span>
           )}
@@ -120,8 +125,8 @@ export default function SendParcel() {
 
   return (
     <div className="page max-w-3xl">
-      <h1 className="text-3xl font-bold">Send a parcel</h1>
-      <p className="mt-1 text-slate-600">All fields are required.</p>
+      <h1 className="title">Send a parcel</h1>
+      <p className="mt-1 text-body">All fields are required unless marked optional.</p>
 
       <form onSubmit={handleSubmit} className="mt-6 space-y-5">
         <Section title="Sender">
@@ -134,6 +139,7 @@ export default function SendParcel() {
           {input("recipientName", "Name")}
           {input("recipientPhone", "Phone", PHONE)}
           {input("recipientPincode", "Pincode", PINCODE)}
+          {input("recipientEmail", "Email (optional, to send the tracking link)", { type: "email", required: false, maxLength: 254, autoComplete: "off" })}
         </Section>
 
         <Section title="Pickup">
@@ -152,7 +158,13 @@ export default function SendParcel() {
           {input("parcelWeight", "Parcel weight (kg)", { type: "number", min: "0.01", step: "0.01" })}
         </Section>
 
-        {error && <p role="alert" className="rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700">{error}</p>}
+        {form.pickupLocation && form.deliveryLocation && (
+          <p className="panel text-sm">
+            Straight-line distance: <strong className="text-ink">{distanceKm(form.pickupLocation, form.deliveryLocation).toFixed(1)} km</strong>
+          </p>
+        )}
+
+        {error && <p role="alert" className="rounded-lg bg-red-500/10 px-4 py-3 text-sm text-red-600 dark:text-red-400">{error}</p>}
 
         <button type="submit" disabled={isLoading} className="btn-primary w-full py-3">
           {isLoading ? "Booking..." : "Confirm booking"}
@@ -170,7 +182,7 @@ export default function SendParcel() {
           }}
         />
       )}
-      {trackingId && <SuccessModal trackingId={trackingId} onClose={closeSuccess} />}
+      {confirmation && <SuccessModal {...confirmation} onClose={closeSuccess} />}
     </div>
   );
 }

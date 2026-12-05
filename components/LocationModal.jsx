@@ -12,7 +12,7 @@ export default function LocationModal({ title, start, onCancel, onConfirm }) {
 
     return (
         <Modal isOpen onClose={onCancel} title={title}>
-            <p className="mb-3 text-sm text-slate-600">Click the map or drag the pin to the exact spot.</p>
+            <p className="mb-3 text-sm text-body">Click the map or drag the pin to the exact spot.</p>
             <Map position={position} onPick={setPosition} />
             <div className="mt-4 flex justify-end gap-2">
                 <button type="button" className="btn-secondary" onClick={onCancel}>Cancel</button>

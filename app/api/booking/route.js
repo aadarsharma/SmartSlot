@@ -3,6 +3,7 @@ import Booking from '@/models/Booking';
 import Tracking from '@/models/Tracking';
 import { requireApiKey } from '@/lib/requireApiKey';
 import { DELIVERY_SLOTS } from '@/lib/timeSlots';
+import { notifyBooked } from '@/lib/notify';
 import { randomUUID } from 'crypto';
 import { NextResponse } from 'next/server';
 
@@ -13,6 +14,12 @@ export async function POST(req) {
         if (!body || !DELIVERY_SLOTS.includes(body.deliveryTime)) {
             return NextResponse.json({ error: 'Invalid booking details' }, { status: 400 });
         }
+
+        if (body.recipientEmail != null && typeof body.recipientEmail !== 'string') {
+            return NextResponse.json({ error: 'Invalid booking details' }, { status: 400 });
+        }
+        // The field is optional; leave it out entirely when blank.
+        body.recipientEmail = body.recipientEmail?.trim() || undefined;
 
         await connectDB();
 
@@ -31,8 +38,13 @@ export async function POST(req) {
         });
         await tracking.save();
 
+        const emailSent = await notifyBooked(booking, tracking).catch((error) => {
+            console.error('Error preparing booking email:', error.message);
+            return false;
+        });
+
         return NextResponse.json(
-            { message: 'Booking created successfully', booking, tracking },
+            { message: 'Booking created successfully', booking, tracking, emailSent },
             { status: 201 }
         );
     } catch (error) {

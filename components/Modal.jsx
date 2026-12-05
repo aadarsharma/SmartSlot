@@ -18,7 +18,7 @@ export default function Modal({ isOpen, onClose, title, children }) {
             <div role="dialog" aria-modal="true" aria-label={title} className="card relative z-10 max-h-full w-full max-w-lg overflow-y-auto">
                 <div className="mb-4 flex items-start justify-between gap-4">
                     <h2 className="text-lg font-semibold">{title}</h2>
-                    <button type="button" aria-label="Close dialog" className="text-2xl leading-none text-slate-400 hover:text-slate-700" onClick={onClose}>
+                    <button type="button" aria-label="Close dialog" className="text-2xl leading-none text-muted hover:text-body" onClick={onClose}>
                         &times;
                     </button>
                 </div>

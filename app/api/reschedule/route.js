@@ -3,6 +3,7 @@ import Booking from '@/models/Booking';
 import Tracking from '@/models/Tracking';
 import { DELIVERY_SLOTS } from '@/lib/timeSlots';
 import { LOCKED_STATUSES } from '@/lib/status';
+import { notifyRescheduled } from '@/lib/notify';
 import { NextResponse } from 'next/server';
 
 const fail = (error, status) => NextResponse.json({ error }, { status });
@@ -36,6 +37,7 @@ export async function POST(request) {
                 description: `Delivery slot changed from ${previous} to ${newDeliveryTime}.`,
             });
             await tracking.save();
+            await notifyRescheduled(booking, tracking, newDeliveryTime);
         }
 
         return NextResponse.json({ success: true, trackingNumber, newDeliveryTime });

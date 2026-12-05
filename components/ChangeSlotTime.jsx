@@ -44,7 +44,7 @@ export default function ChangeTimeSlot({ trackingNumber, current, onUpdated }) {
                 {loading ? "Updating..." : "Update window"}
             </button>
             {message && (
-                <p role="status" className={`mt-3 text-sm ${message.ok ? "text-emerald-700" : "text-red-700"}`}>{message.text}</p>
+                <p role="status" className={`mt-3 text-sm ${message.ok ? "text-emerald-700 dark:text-emerald-400" : "text-red-600 dark:text-red-400"}`}>{message.text}</p>
             )}
         </form>
     );

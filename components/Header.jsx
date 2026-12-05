@@ -4,13 +4,14 @@ import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
-import { FaBars, FaTimes } from "react-icons/fa";
+import { FaBars, FaSearch, FaTimes } from "react-icons/fa";
+import { OPEN_EVENT } from "@/components/CommandMenu";
+import ThemeToggle from "@/components/ThemeToggle";
 
 const LINKS = [
-  { href: "/", label: "Home" },
-  { href: "/booking", label: "Send Parcel" },
   { href: "/manage", label: "My Deliveries" },
   { href: "/tracking", label: "Track" },
+  { href: "/ops", label: "Operations" },
 ];
 
 export default function Header() {
@@ -20,38 +21,41 @@ export default function Header() {
   useEffect(() => setOpen(false), [pathname]);
 
   const links = LINKS.map(({ href, label }) => {
-    const active = href === "/" ? pathname === "/" : pathname.startsWith(href);
+    const active = pathname.startsWith(href);
     return (
-      <Link
-        key={href}
-        href={href}
-        aria-current={active ? "page" : undefined}
-        className={`rounded-lg px-3 py-2 text-sm font-medium ${active ? "bg-brand-50 text-brand-700" : "text-slate-600 hover:text-brand-700"}`}
-      >
+      <Link key={href} href={href} aria-current={active ? "page" : undefined}
+        className={`rounded-full px-3 py-2 text-sm ${active ? "bg-soft font-semibold text-ink" : "text-body hover:text-ink"}`}>
         {label}
       </Link>
     );
   });
 
   return (
-    <header className="border-b border-slate-200 bg-white">
-      <div className="mx-auto flex max-w-5xl items-center justify-between px-4 py-3">
+    <header className="sticky top-0 z-40 border-b border-line bg-page/80 backdrop-blur-xl">
+      <div className="mx-auto flex max-w-5xl items-center justify-between gap-3 px-5 py-3">
         <Link href="/" className="flex items-center gap-2">
-          <Image src="/icon.svg" alt="" width={32} height={32} />
-          <span className="text-xl font-bold text-brand-900">SmartSlot</span>
+          <Image src="/icon.svg" alt="" width={28} height={28} />
+          <span className="text-lg font-bold tracking-tight text-ink">SmartSlot</span>
         </Link>
-        <nav className="hidden gap-1 sm:flex">{links}</nav>
-        <button
-          type="button"
-          className="p-2 text-slate-700 sm:hidden"
-          aria-label="Menu"
-          aria-expanded={open}
-          onClick={() => setOpen(!open)}
-        >
-          {open ? <FaTimes /> : <FaBars />}
-        </button>
+        <div className="flex items-center gap-2">
+          <nav className="hidden gap-1 md:flex">{links}</nav>
+          <button type="button" aria-label="Open command menu" onClick={() => window.dispatchEvent(new Event(OPEN_EVENT))}
+            className="flex h-9 items-center gap-2 rounded-full bg-soft px-3 text-xs text-muted hover:text-ink">
+            <FaSearch aria-hidden /><kbd className="hidden font-sans lg:inline">⌘K</kbd>
+          </button>
+          <ThemeToggle />
+          <Link href="/booking" className="btn-primary hidden !py-2 sm:inline-flex">Send a parcel</Link>
+          <button type="button" className="p-2 text-ink md:hidden" aria-label="Menu" aria-expanded={open} onClick={() => setOpen(!open)}>
+            {open ? <FaTimes /> : <FaBars />}
+          </button>
+        </div>
       </div>
-      {open && <nav className="flex flex-col gap-1 border-t border-slate-100 px-4 py-3 sm:hidden">{links}</nav>}
+      {open && (
+        <nav className="flex flex-col gap-1 border-t border-line px-5 py-3 md:hidden">
+          <Link href="/booking" className="rounded-full px-3 py-2 text-sm text-body sm:hidden">Send a parcel</Link>
+          {links}
+        </nav>
+      )}
     </header>
   );
 }

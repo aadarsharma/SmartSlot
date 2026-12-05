@@ -57,8 +57,8 @@ export default function Delivery() {
       <li key={id} className="card">
         <div className="flex flex-wrap items-start justify-between gap-2">
           <div className="min-w-0">
-            <p className="font-semibold text-slate-900">{booking ? `To ${booking.recipientName}` : error}</p>
-            <p className="break-all font-mono text-xs text-slate-500">{id}</p>
+            <p className="font-semibold text-ink">{booking ? `To ${booking.recipientName}` : error}</p>
+            <p className="break-all font-mono text-xs text-muted">{id}</p>
           </div>
           {data && <StatusBadge status={data.status} />}
         </div>
@@ -68,7 +68,7 @@ export default function Delivery() {
           </p>
         )}
         {latest && (
-          <p className="mt-1 text-sm text-slate-500">
+          <p className="mt-1 text-sm text-muted">
             Latest ({formatDateTime(latest.timestamp)}): {latest.description}
           </p>
         )}
@@ -83,7 +83,7 @@ export default function Delivery() {
               <button type="button" className="btn-secondary" onClick={() => shareBooking('email', id)}>Share via email</button>
             </>
           )}
-          <button type="button" className="btn text-slate-500 hover:text-red-700" onClick={() => forget(id)}>Remove</button>
+          <button type="button" className="btn text-muted hover:text-red-600 dark:text-red-400" onClick={() => forget(id)}>Remove</button>
         </div>
       </li>
     );
@@ -98,21 +98,21 @@ export default function Delivery() {
       <h2 className="mb-3 text-xl font-semibold">{title}</h2>
       {bookings === null ? <p>Loading...</p> : items.length
         ? <ul className="space-y-4">{items.map(renderRow)}</ul>
-        : <p className="rounded-2xl border border-dashed border-slate-300 p-6 text-center text-sm text-slate-500">{emptyText}</p>}
+        : <p className="rounded-2xl border border-dashed border-line p-6 text-center text-sm text-muted">{emptyText}</p>}
     </section>
   );
 
   return (
     <div className="page max-w-3xl">
-      <h1 className="text-3xl font-bold">My deliveries</h1>
-      <p className="mt-1 text-slate-600">Bookings made in this browser appear here. You can also add one by its tracking number.</p>
+      <h1 className="title">My deliveries</h1>
+      <p className="mt-1 text-body">Bookings made in this browser appear here. You can also add one by its tracking number.</p>
       <form onSubmit={addBooking} className="mt-5 flex flex-col gap-3 sm:flex-row">
         <input aria-label="Tracking number" className="input" required value={newId}
           onChange={(e) => setNewId(e.target.value)} placeholder="Tracking number" />
         <button className="btn-primary">Add</button>
       </form>
 
-      {renderSection('Upcoming', active, <>Nothing scheduled. <Link href="/booking" className="font-semibold text-brand-700">Send a parcel</Link>.</>)}
+      {renderSection('Upcoming', active, <>Nothing scheduled. <Link href="/booking" className="font-semibold text-accent">Send a parcel</Link>.</>)}
       {renderSection('Past', past, 'No past deliveries yet.')}
 
       <Modal isOpen={Boolean(selected)} onClose={closeModal} title="Change delivery window">

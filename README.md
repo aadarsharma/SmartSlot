@@ -11,9 +11,14 @@ SmartSlot is a student prototype that explores how to reduce missed postal deliv
 ## Features
 
 - Parcel booking with pickup and delivery locations pinned on a map
-- A tracking page with status, update history and delivery location
+- A live tracking page with status, update history, route and distance
+- A QR code, copyable link and calendar file for each booking
+- Cancellation until the parcel is out for delivery
+- An operations dashboard at `/ops` for delivery staff to update statuses
+- A command menu (⌘K or Ctrl+K) and light and dark themes
 - Rescheduling of the delivery window until the parcel is out for delivery
 - A "My Deliveries" list of bookings made in the same browser
+- Optional emails to the recipient with the tracking link, on booking and rescheduling
 - Sharing of tracking links through your SMS or email app
 - An experimental delivery time prediction service (not yet connected to the web app)
 
@@ -23,7 +28,7 @@ SmartSlot is a student prototype that explores how to reduce missed postal deliv
 
 ## Tech stack
 
-Next.js 14, React 18, Tailwind CSS, MongoDB with Mongoose, Leaflet with OpenStreetMap, Twilio, Nodemailer, and Flask with scikit-learn for the prediction service.
+Next.js 14, React 18, Tailwind CSS, MongoDB with Mongoose, Leaflet with OpenStreetMap, Nodemailer, and Flask with scikit-learn for the prediction service.
 
 ## Getting started
 
@@ -45,9 +50,9 @@ Open http://localhost:3000.
 |---|---|
 | `MONGODB_URI` | Booking and tracking (required) |
 | `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY` | Optional: centers the map on a typed address. This key is visible in the browser, so restrict it to your domain. |
-| `INTERNAL_API_KEY` | Protected API routes |
-| `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_PHONE_NUMBER` | WhatsApp notifications |
-| `EMAIL`, `PASSWORD`, `SMS_GATEWAY_DOMAINS` | Email-to-SMS |
+| `INTERNAL_API_KEY` | Protected API routes and the `/ops` dashboard |
+| `EMAIL`, `PASSWORD`, `BASE_URL` | Booking emails: a Gmail address, its app password and the site address |
+| `SMS_GATEWAY_DOMAINS` | Email-to-SMS |
 
 ## API
 
@@ -57,7 +62,8 @@ Open http://localhost:3000.
 | `GET /api/booking` | List all bookings | `x-api-key` |
 | `GET /api/track/:trackingNumber` | Tracking details | Tracking number |
 | `POST /api/reschedule` | Change the delivery window | Tracking number |
-| `POST /api/sms` | Send a WhatsApp notification | `x-api-key` |
+| `POST /api/cancel` | Cancel a booking | Tracking number |
+| `GET`, `PATCH /api/ops` | List parcels and update their status | `x-api-key` |
 | `POST /api/email` | Send an SMS through an email gateway | `x-api-key` |
 
 ## Prediction service (optional)
@@ -78,7 +84,7 @@ python app.py
 ## Limitations
 
 - There are no user accounts. Anyone with a tracking number can view that booking and change its delivery window.
-- Booking creation is not rate limited.
+- Booking creation is not rate limited. Emails are capped per recipient and per day.
 - The prediction service's holiday list covers 2024 only.
 
 ## Credits

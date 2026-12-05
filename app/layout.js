@@ -1,13 +1,13 @@
-import { Poppins } from 'next/font/google';
+import { Inter } from 'next/font/google';
 import "./globals.css";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
+import CommandMenu from "@/components/CommandMenu";
 
-const poppins = Poppins({
-  subsets: ['latin'],
-  weight: ['400', '500', '600', '700'],
-  variable: '--font-poppins'
-});
+const inter = Inter({ subsets: ['latin'], variable: '--font-inter' });
+
+// Runs before the page paints, so there is no flash of the wrong theme.
+const themeScript = `try{var t=localStorage.getItem('smartslot:theme');if(t==='dark'||(!t&&matchMedia('(prefers-color-scheme: dark)').matches))document.documentElement.classList.add('dark')}catch(e){}`;
 
 const description = "Book a parcel, choose when it should arrive, and change the delivery slot if your plans change.";
 
@@ -28,11 +28,15 @@ export const metadata = {
 
 export default function RootLayout({ children }) {
   return (
-    <html lang="en" className={poppins.variable}>
+    <html lang="en" className={inter.variable} suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: themeScript }} />
+      </head>
       <body className="flex min-h-screen flex-col font-sans antialiased">
         <Header />
         <main className="flex-1">{children}</main>
         <Footer />
+        <CommandMenu />
       </body>
     </html>
   );

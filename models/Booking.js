@@ -21,6 +21,14 @@ const bookingSchema = new mongoose.Schema({
         type: String,
         required: true,
     },
+    recipientEmail: {
+        type: String,
+        trim: true,
+        lowercase: true,
+        maxlength: 254,
+        // A single plain address: no lists or display names.
+        match: /^[^\s@<>,;:"()]+@[^\s@<>,;:"()]+\.[^\s@<>,;:"()]+$/,
+    },
     recipientPincode: {
         type: String,
         required: true,
