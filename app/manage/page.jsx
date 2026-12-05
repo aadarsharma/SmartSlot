@@ -1,16 +1,13 @@
 "use client"
 import React, { useCallback, useEffect, useState } from 'react';
-import Image from 'next/image';
 import Link from 'next/link';
 import axios from 'axios';
 import ChangeTimeSlot from '@/components/ChangeSlotTime';
 import Modal from '@/components/Modal';
 import { getSavedBookings, removeBooking, saveBooking } from '@/lib/savedBookings';
+import StatusBadge from '@/components/StatusBadge';
 import { shareBooking } from '@/lib/shareLinks';
-
-const FINISHED = ['Delivered', 'Cancelled'];
-const LOCKED = ['OutForDelivery', ...FINISHED];
-const buttonClass = "bg-red-600 text-white px-3 py-1 rounded-md";
+import { FINISHED_STATUSES, formatDate, formatDateTime, LOCKED_STATUSES } from '@/lib/status';
 
 async function loadBooking(id) {
   try {
@@ -50,86 +47,81 @@ export default function Delivery() {
     refresh();
   };
 
+  const closeModal = useCallback(() => setSelectedId(null), []);
+
   const renderRow = ({ id, data, error }) => {
     const latest = data?.updates?.[data.updates.length - 1];
+    const booking = data?.bookingId;
 
     return (
-      <div key={id} className="flex flex-wrap gap-3 justify-between items-center bg-gray-200 p-3 rounded-md">
-        <div>
-          <p className="font-bold break-all">{id}</p>
-          {error ? (
-            <p className="text-red-600">{error}</p>
-          ) : (
-            <>
-              <p className="flex items-center">
-                <Image src="/images/clock.png" width={45} height={45} alt="Clock" />
-                {data.status} - {new Date(data.bookingId.pickupDateTime.date).toLocaleDateString()} pickup, delivery {data.bookingId.deliveryTime}
-              </p>
-              {latest && (
-                <p className="text-sm">
-                  Latest update ({new Date(latest.timestamp).toLocaleString()}): {latest.description}
-                </p>
-              )}
-            </>
-          )}
+      <li key={id} className="card">
+        <div className="flex flex-wrap items-start justify-between gap-2">
+          <div className="min-w-0">
+            <p className="font-semibold text-slate-900">{booking ? `To ${booking.recipientName}` : error}</p>
+            <p className="break-all font-mono text-xs text-slate-500">{id}</p>
+          </div>
+          {data && <StatusBadge status={data.status} />}
         </div>
-        <div className="flex flex-wrap gap-2">
+        {booking && (
+          <p className="mt-3 text-sm">
+            Pickup {formatDate(booking.pickupDateTime.date)} · Delivery {booking.deliveryTime}
+          </p>
+        )}
+        {latest && (
+          <p className="mt-1 text-sm text-slate-500">
+            Latest ({formatDateTime(latest.timestamp)}): {latest.description}
+          </p>
+        )}
+        <div className="mt-4 flex flex-wrap gap-2">
           {data && (
             <>
-              <Link href={`/tracking/${encodeURIComponent(id)}`} className={buttonClass}>Track</Link>
-              {!LOCKED.includes(data.status) && (
-                <button className={buttonClass} onClick={() => setSelectedId(id)}>Change Time</button>
+              <Link href={`/tracking/${encodeURIComponent(id)}`} className="btn-primary">Track</Link>
+              {!LOCKED_STATUSES.includes(data.status) && (
+                <button type="button" className="btn-secondary" onClick={() => setSelectedId(id)}>Change time</button>
               )}
-              <button className={buttonClass} onClick={() => shareBooking('sms', id)}>Share via SMS</button>
-              <button className={buttonClass} onClick={() => shareBooking('email', id)}>Share via Email</button>
+              <button type="button" className="btn-secondary" onClick={() => shareBooking('sms', id)}>Share via SMS</button>
+              <button type="button" className="btn-secondary" onClick={() => shareBooking('email', id)}>Share via email</button>
             </>
           )}
-          <button className="bg-gray-500 text-white px-3 py-1 rounded-md" onClick={() => forget(id)}>Remove</button>
+          <button type="button" className="btn text-slate-500 hover:text-red-700" onClick={() => forget(id)}>Remove</button>
         </div>
-      </div>
+      </li>
     );
   };
 
-  const past = bookings?.filter((b) => FINISHED.includes(b.data?.status)) ?? [];
-  const active = bookings?.filter((b) => !FINISHED.includes(b.data?.status)) ?? [];
+  const past = bookings?.filter((b) => FINISHED_STATUSES.includes(b.data?.status)) ?? [];
+  const active = bookings?.filter((b) => !FINISHED_STATUSES.includes(b.data?.status)) ?? [];
+  const selected = bookings?.find((b) => b.id === selectedId);
 
   const renderSection = (title, items, emptyText) => (
-    <div className="bg-white shadow-md rounded-lg p-6 mt-6">
-      <h3 className="font-bold text-2xl mb-4 text-black">{title}</h3>
-      <div className="space-y-4 text-black">
-        {bookings === null ? <p>Loading...</p> : items.length ? items.map(renderRow) : <p>{emptyText}</p>}
-      </div>
-    </div>
+    <section className="mt-8">
+      <h2 className="mb-3 text-xl font-semibold">{title}</h2>
+      {bookings === null ? <p>Loading...</p> : items.length
+        ? <ul className="space-y-4">{items.map(renderRow)}</ul>
+        : <p className="rounded-2xl border border-dashed border-slate-300 p-6 text-center text-sm text-slate-500">{emptyText}</p>}
+    </section>
   );
 
   return (
-    <div className="min-h-screen bg-gray-100">
-      <div className="container mx-auto px-4 py-8">
-        <div className="bg-white shadow-md rounded-lg p-6">
-          <h2 className="text-3xl mb-2 text-black font-bold">Manage Delivery</h2>
-          <p className="mb-4 text-gray-700">Bookings made in this browser appear here. You can also add one by its tracking number.</p>
-          <form onSubmit={addBooking} className="flex">
-            <input
-              type="text"
-              value={newId}
-              onChange={(e) => setNewId(e.target.value)}
-              placeholder="Enter Tracking Number"
-              required
-              className="w-full p-2 border border-gray-300 rounded-lg text-black"
-            />
-            <button className="bg-red-600 text-white px-4 py-2 ml-2 rounded-lg">Add</button>
-          </form>
-        </div>
+    <div className="page max-w-3xl">
+      <h1 className="text-3xl font-bold">My deliveries</h1>
+      <p className="mt-1 text-slate-600">Bookings made in this browser appear here. You can also add one by its tracking number.</p>
+      <form onSubmit={addBooking} className="mt-5 flex flex-col gap-3 sm:flex-row">
+        <input aria-label="Tracking number" className="input" required value={newId}
+          onChange={(e) => setNewId(e.target.value)} placeholder="Tracking number" />
+        <button className="btn-primary">Add</button>
+      </form>
 
-        {renderSection('Upcoming Deliveries', active, 'No upcoming deliveries.')}
-        {renderSection('Past Bookings', past, 'No past bookings.')}
-      </div>
-      <Modal isOpen={Boolean(selectedId)} onClose={() => setSelectedId(null)}>
-        {selectedId && (
+      {renderSection('Upcoming', active, <>Nothing scheduled. <Link href="/booking" className="font-semibold text-brand-700">Send a parcel</Link>.</>)}
+      {renderSection('Past', past, 'No past deliveries yet.')}
+
+      <Modal isOpen={Boolean(selected)} onClose={closeModal} title="Change delivery window">
+        {selected && (
           <ChangeTimeSlot
-            trackingNumber={selectedId}
+            trackingNumber={selected.id}
+            current={selected.data?.bookingId.deliveryTime}
             onUpdated={() => {
-              setSelectedId(null);
+              closeModal();
               refresh();
             }}
           />

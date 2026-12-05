@@ -1,145 +1,127 @@
 "use client";
 
 import axios from "axios";
-import { FaUser, FaMapMarkerAlt, FaWeightHanging, FaBoxOpen, FaClock, FaTruck, FaMapSigns } from "react-icons/fa";
-import React, { useState, useEffect, useCallback } from "react";
-
-const MapContainer = dynamic(() => import("react-leaflet").then(mod => mod.MapContainer), { ssr: false });
-const TileLayer = dynamic(() => import("react-leaflet").then(mod => mod.TileLayer), { ssr: false });
-const Marker = dynamic(() => import("react-leaflet").then(mod => mod.Marker), { ssr: false });
-const Popup = dynamic(() => import("react-leaflet").then(mod => mod.Popup), { ssr: false });
-
-const ChangeSlotTime = dynamic(() => import('@/components/ChangeSlotTime'), { ssr: false });
-
 import dynamic from "next/dynamic";
-import "leaflet/dist/leaflet.css";
+import Link from "next/link";
+import { useCallback, useEffect, useState } from "react";
+import ChangeSlotTime from "@/components/ChangeSlotTime";
+import StatusBadge from "@/components/StatusBadge";
+import { shareBooking } from "@/lib/shareLinks";
+import { formatDate, formatDateTime, LOCKED_STATUSES, STATUS_LABELS, STATUS_STEPS } from "@/lib/status";
 
-let locationPickerIcon = null;
+const Map = dynamic(() => import("@/components/Map"), { ssr: false });
 
-export default function TrackingPage({ params }) {
+function Progress({ status }) {
+    const reached = STATUS_STEPS.indexOf(status);
+    if (reached < 0) return null;
+    return (
+        <div className="mt-5">
+            <div className="flex gap-1" aria-hidden>
+                {STATUS_STEPS.map((step, index) => (
+                    <span key={step} className={`h-2 flex-1 rounded-full ${index <= reached ? "bg-brand-600" : "bg-slate-200"}`} />
+                ))}
+            </div>
+            <p className="mt-2 text-sm text-slate-600">Step {reached + 1} of {STATUS_STEPS.length}: {STATUS_LABELS[status]}</p>
+        </div>
+    );
+}
 
-    useEffect(() => {
-        if (typeof window !== "undefined") {
-            const L = require("leaflet");
-            locationPickerIcon = new L.Icon({
-                iconUrl: "../images/location-picker-icon.png",
-                iconSize: [40, 40],
-                iconAnchor: [20, 40],
-                popupAnchor: [0, -40],
-            });
-        }
-    }, []);
-
+export default function TrackingDetail({ params }) {
     const { id: trackingNumber } = params;
-
-    const [trackingData, setTrackingData] = useState(null);
+    const [data, setData] = useState(null);
     const [error, setError] = useState(null);
 
-    const loadTracking = useCallback(() => {
+    const load = useCallback(() => {
         axios.get(`/api/track/${trackingNumber}`)
-            .then((response) => {
-                setTrackingData(response.data);
-            })
-            .catch(() => {
-                setError("Unable to fetch tracking data. Please try again.");
-            });
+            .then((response) => setData(response.data))
+            .catch((err) => setError(err.response?.status === 404
+                ? "We couldn't find a parcel with that tracking number."
+                : "Tracking is unavailable right now. Please try again shortly."));
     }, [trackingNumber]);
 
     useEffect(() => {
-        loadTracking();
-    }, [loadTracking]);
+        load();
+    }, [load]);
 
     if (error) {
-        return <div className="text-center text-red-600 mt-10 font-bold">{error}</div>;
+        return (
+            <div className="page max-w-xl text-center">
+                <p role="alert" className="card text-slate-700">{error}</p>
+                <Link href="/tracking" className="btn-secondary mt-4">Try another number</Link>
+            </div>
+        );
     }
 
-    if (!trackingData) {
-        return <div className="text-center mt-10 text-lg font-semibold">Loading tracking data...</div>;
+    if (!data) {
+        return <p className="page text-center">Loading tracking details...</p>;
     }
 
-    // Destructuring tracking data
-    const { bookingId, status, updates } = trackingData;
-    const { pickupLocation, deliveryLocation, pickupDateTime, senderName, recipientName, deliveryAddress, parcelWeight, deliveryTime } = bookingId;
+    const { bookingId: booking, status, updates } = data;
+    const details = [
+        ["From", booking.senderName],
+        ["To", booking.recipientName],
+        ["Delivery address", booking.deliveryAddress],
+        ["Pickup", `${formatDate(booking.pickupDateTime.date)}, ${booking.pickupDateTime.timeSlot}`],
+        ["Delivery window", booking.deliveryTime],
+        ["Weight", `${booking.parcelWeight} kg`],
+    ];
 
     return (
-        <div className="min-h-screen bg-gray-50 text-gray-700">
-            <div className="p-8 max-w-6xl mx-auto flex-col">
-                <h1 className="text-3xl font-bold mb-8">Tracking Information</h1>
+        <div className="page">
+            <div className="flex flex-wrap items-center gap-3">
+                <h1 className="text-3xl font-bold">Your parcel</h1>
+                <StatusBadge status={status} />
+            </div>
+            <p className="mt-1 break-all font-mono text-xs text-slate-500">{decodeURIComponent(trackingNumber)}</p>
 
-                {/* Booking Details */}
-                <div className="bg-white p-6 rounded-lg shadow-md mb-6">
-                    <h3 className="text-xl font-semibold mb-4 flex items-center gap-2 text-gray-700">
-                        <FaBoxOpen className="text-blue-600" /> Booking Details
-                    </h3>
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                        <p className="flex items-center gap-2">
-                            <FaUser className="text-blue-600" /> <strong>Sender:</strong> {senderName}
-                        </p>
-                        <p className="flex items-center gap-2">
-                            <FaUser className="text-blue-600" /> <strong>Recipient:</strong> {recipientName}
-                        </p>
-                        <p className="flex items-center gap-2">
-                            <FaMapMarkerAlt className="text-blue-600" /> <strong>Pickup Location:</strong> {pickupLocation.lat}, {pickupLocation.lng}
-                        </p>
-                        <p className="flex items-center gap-2">
-                            <FaMapMarkerAlt className="text-blue-600" /> <strong>Delivery Address:</strong> {deliveryAddress}
-                        </p>
-                        <p className="flex items-center gap-2">
-                            <FaWeightHanging className="text-blue-600" /> <strong>Parcel Weight:</strong> {parcelWeight} kg
-                        </p>
-                        <p className="flex items-center gap-2">
-                            <FaClock className="text-blue-600" /> <strong>Pickup Date and Time Slot:</strong> {new Date(pickupDateTime.date).toLocaleDateString()} ({pickupDateTime.timeSlot})
-                        </p>
+            <div className="mt-6 grid gap-5 lg:grid-cols-3">
+                <div className="min-w-0 space-y-5 lg:col-span-2">
+                    <section className="card">
+                        <h2 className="text-lg font-semibold">Details</h2>
+                        <dl className="mt-4 grid gap-4 sm:grid-cols-2">
+                            {details.map(([term, value]) => (
+                                <div key={term}>
+                                    <dt className="text-xs uppercase tracking-wide text-slate-500">{term}</dt>
+                                    <dd className="mt-0.5 break-words font-medium text-slate-900">{value}</dd>
+                                </div>
+                            ))}
+                        </dl>
+                        <Progress status={status} />
+                    </section>
 
-                        {/* Delivery Slot */}
-                        <p className="flex items-center gap-2">
-                            <FaClock className="text-blue-600" /> <strong>Delivery Slot:</strong> {deliveryTime}
-                        </p>
-                        <p className="flex items-center gap-2">
-                            <FaTruck className="text-blue-600" /> <strong>Status:</strong> {status}
-                        </p>
-                    </div>
+                    <section className="card">
+                        <h2 className="mb-4 text-lg font-semibold">Delivery location</h2>
+                        <Map position={booking.deliveryLocation} />
+                    </section>
                 </div>
 
-                {/* Updates */}
-                <div className="bg-white p-6 rounded-lg shadow-md mb-6">
-                    <h3 className="text-xl font-semibold mb-4 flex items-center gap-2 text-gray-700">
-                        <FaMapSigns className="text-blue-600" /> Updates
-                    </h3>
-                    {updates.map((update, index) => (
-                        <div key={index} className="mb-4">
-                            <p className="flex items-center gap-2">
-                                <FaMapMarkerAlt className="text-blue-600" /> <strong>Location:</strong> {update.location}
-                            </p>
-                            <p className="flex items-center gap-2">
-                                <FaClock className="text-blue-600" /> <strong>Timestamp:</strong> {new Date(update.timestamp).toLocaleString()}
-                            </p>
-                            <p className="flex items-center gap-2">
-                                <FaTruck className="text-blue-600" /> <strong>Description:</strong> {update.description}
-                            </p>
+                <div className="space-y-5">
+                    <section className="card">
+                        <h2 className="mb-4 text-lg font-semibold">Reschedule</h2>
+                        {LOCKED_STATUSES.includes(status)
+                            ? <p className="text-sm text-slate-600">The delivery window can no longer be changed.</p>
+                            : <ChangeSlotTime trackingNumber={data.trackingNumber} current={booking.deliveryTime} onUpdated={load} />}
+                    </section>
+
+                    <section className="card">
+                        <h2 className="mb-4 text-lg font-semibold">Updates</h2>
+                        <ol className="space-y-4 border-l-2 border-brand-200 pl-4">
+                            {[...updates].reverse().map((update) => (
+                                <li key={update._id}>
+                                    <p className="text-sm font-medium text-slate-900">{update.description}</p>
+                                    <p className="text-xs text-slate-500">{update.location} · {formatDateTime(update.timestamp)}</p>
+                                </li>
+                            ))}
+                        </ol>
+                    </section>
+
+                    <section className="card">
+                        <h2 className="mb-3 text-lg font-semibold">Share</h2>
+                        <div className="flex gap-2">
+                            <button type="button" className="btn-secondary flex-1" onClick={() => shareBooking("sms", data.trackingNumber)}>SMS</button>
+                            <button type="button" className="btn-secondary flex-1" onClick={() => shareBooking("email", data.trackingNumber)}>Email</button>
                         </div>
-                    ))}
-                </div>
-                <div className="flex">
-
-                    {/* Delivery */}
-                    <ChangeSlotTime trackingNumber={trackingNumber} onUpdated={loadTracking} />
-
-                    {/* Map Display */}
-                    <div className="bg-white p-6 rounded-lg shadow-md mb-6 w-full max-w-3xl mx-auto">
-                        {deliveryLocation && (
-                            <div className="bg-white p-6 rounded-lg shadow-md">
-                                <h3 className="text-xl font-semibold mb-4 text-gray-700">Delivery Location</h3>
-                                <MapContainer center={deliveryLocation} zoom={13} style={{ height: "300px", width: "100%" }}>
-                                    <TileLayer url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors' />
-                                    <Marker position={deliveryLocation} icon={locationPickerIcon}>
-                                        <Popup>{deliveryAddress}</Popup>
-                                    </Marker>
-                                </MapContainer>
-                                <p className="mt-2 text-sm text-gray-600">{deliveryAddress}</p>
-                            </div>
-                        )}
-                    </div>
+                    </section>
                 </div>
             </div>
         </div>

@@ -1,69 +1,31 @@
-"use client"
+"use client";
 
-import React, { useState } from 'react';
+const PICKUP_SLOTS = [
+    { label: "10 AM - 12 PM", value: "10:00-12:00" },
+    { label: "12 PM - 2 PM", value: "12:00-14:00" },
+    { label: "2 PM - 4 PM", value: "14:00-16:00" },
+    { label: "4 PM - 6 PM", value: "16:00-18:00" },
+];
 
-const DateTimePicker = ({ label, onChange }) => {
-    const [selectedDate, setSelectedDate] = useState('');
-    const [selectedTimeSlot, setSelectedTimeSlot] = useState('');
+// Today's date in the visitor's time zone, as YYYY-MM-DD.
+const today = () => new Date().toLocaleDateString("en-CA");
 
-    const timeSlots = [
-        { label: '10am - 12pm', value: '10:00-12:00' },
-        { label: '12pm - 2pm', value: '12:00-14:00' },
-        { label: '2pm - 4pm', value: '14:00-16:00' },
-        { label: '4pm - 6pm', value: '16:00-18:00' },
-    ];
-
-    const handleDateChange = (e) => {
-        const dateValue = e.target.value;
-        setSelectedDate(dateValue);
-
-        // Only call onChange when both date and time slot are selected
-        if (dateValue && selectedTimeSlot) {
-            onChange({ date: dateValue, timeSlot: selectedTimeSlot });
-        }
-    };
-
-    const handleTimeSlotChange = (e) => {
-        const timeSlotValue = e.target.value;
-        setSelectedTimeSlot(timeSlotValue);
-
-        // Only call onChange when both date and time slot are selected
-        if (selectedDate && timeSlotValue) {
-            onChange({ date: selectedDate, timeSlot: timeSlotValue });
-        }
-    };
-
+export default function DateTimePicker({ value, onChange }) {
     return (
-        <div className="mb-6">
-            <label className="block text-gray-700 font-semibold mb-2 ">{label}</label>
-            <div className="mb-4">
-                <input
-                    type="date"
-                    value={selectedDate}
-                    onChange={handleDateChange}
-                    min={new Date().toISOString().split('T')[0]}
-                    className="w-full px-4 py-2 border border-gray-300 rounded-lg shadow-sm text-gray-700 focus:outline-none focus:ring-2 focus:ring-indigo-500"
-                    required
-                />
+        <>
+            <div>
+                <label className="label" htmlFor="pickupDate">Pickup date</label>
+                <input id="pickupDate" type="date" min={today()} required className="input"
+                    value={value.date} onChange={(e) => onChange({ ...value, date: e.target.value })} />
             </div>
             <div>
-                <label className="block text-gray-700">Select Time Slot:</label>
-                <select
-                    value={selectedTimeSlot}
-                    onChange={handleTimeSlotChange}
-                    className="w-full px-4 py-2 border border-gray-300 rounded-lg shadow-sm text-gray-700 focus:outline-none focus:ring-2 focus:ring-indigo-500"
-                    required
-                >
-                    <option value="">Choose a time slot</option>
-                    {timeSlots.map((slot) => (
-                        <option key={slot.value} value={slot.value}>
-                            {slot.label}
-                        </option>
-                    ))}
+                <label className="label" htmlFor="pickupSlot">Pickup time</label>
+                <select id="pickupSlot" required className="input"
+                    value={value.timeSlot} onChange={(e) => onChange({ ...value, timeSlot: e.target.value })}>
+                    <option value="">Choose a time</option>
+                    {PICKUP_SLOTS.map((slot) => <option key={slot.value} value={slot.value}>{slot.label}</option>)}
                 </select>
             </div>
-        </div>
+        </>
     );
-};
-
-export default DateTimePicker;
+}

@@ -1,6 +1,7 @@
 import { Poppins } from 'next/font/google';
 import "./globals.css";
 import Header from "@/components/Header";
+import Footer from "@/components/Footer";
 
 const poppins = Poppins({
   subsets: ['latin'],
@@ -8,42 +9,30 @@ const poppins = Poppins({
   variable: '--font-poppins'
 });
 
-const description = "SmartSlot is an AI-driven delivery slot management system.";
+const description = "Book a parcel, choose when it should arrive, and change the delivery slot if your plans change.";
 
 export const metadata = {
-  metadataBase: new URL("https://smartslot.vercel.app"),
-  title: "SmartSlot - AI-Based Delivery Slot Management System",
-  description: "SmartSlot is an innovative AI-driven system designed for efficient delivery slot management, optimizing delivery operations and enhancing customer satisfaction.",
-  keywords: "AI, Delivery Management, Slot Management, Logistics, SmartSlot",
-  icons: { icon: "/logo.ico" },
+  metadataBase: new URL("https://smartslot-dun.vercel.app"),
+  title: "SmartSlot - Choose your delivery time",
+  description,
   openGraph: {
     title: "SmartSlot",
-    description: "Efficient AI-Based Delivery Slot Management System",
+    description,
     url: "/",
-    images: [{ url: "/logo.png", width: 800, height: 600, alt: "SmartSlot Preview Image" }],
+    images: [{ url: "/logo.png", width: 957, height: 602, alt: "SmartSlot logo" }],
     siteName: "SmartSlot",
     type: "website",
   },
-  twitter: {
-    card: "summary_large_image",
-    site: "@codewithdinesh",
-    title: "SmartSlot - AI Delivery Management",
-    description,
-    images: ["/logo.png"],
-  },
-};
-
-export const viewport = {
-  initialScale: 1.0,
-  width: "device-width",
+  twitter: { card: "summary_large_image", title: "SmartSlot", description, images: ["/logo.png"] },
 };
 
 export default function RootLayout({ children }) {
   return (
-    <html lang="en">
-      <body className={`${poppins.className} antialiased`}>
+    <html lang="en" className={poppins.variable}>
+      <body className="flex min-h-screen flex-col font-sans antialiased">
         <Header />
-        <main>{children}</main>
+        <main className="flex-1">{children}</main>
+        <Footer />
       </body>
     </html>
   );

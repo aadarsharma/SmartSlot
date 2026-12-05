@@ -1,21 +1,29 @@
-"use client"
+"use client";
 
-import React from 'react';
+import { useEffect } from "react";
 
-const Modal = ({ isOpen, onClose, children }) => {
+export default function Modal({ isOpen, onClose, title, children }) {
+    useEffect(() => {
+        if (!isOpen) return;
+        const onKey = (e) => e.key === "Escape" && onClose();
+        window.addEventListener("keydown", onKey);
+        return () => window.removeEventListener("keydown", onKey);
+    }, [isOpen, onClose]);
+
     if (!isOpen) return null;
 
     return (
-        <div className="fixed inset-0 flex items-center justify-center z-50">
-            <div className="absolute inset-0 bg-black opacity-50" onClick={onClose}></div>
-            <div className="bg-white rounded-lg shadow-md z-10 p-6 max-w-sm w-full">
-                <button className="absolute top-2 right-2 text-gray-500" onClick={onClose}>
-                    &times;
-                </button>
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+            <div className="absolute inset-0 bg-slate-900/60" onClick={onClose} />
+            <div role="dialog" aria-modal="true" aria-label={title} className="card relative z-10 max-h-full w-full max-w-lg overflow-y-auto">
+                <div className="mb-4 flex items-start justify-between gap-4">
+                    <h2 className="text-lg font-semibold">{title}</h2>
+                    <button type="button" aria-label="Close dialog" className="text-2xl leading-none text-slate-400 hover:text-slate-700" onClick={onClose}>
+                        &times;
+                    </button>
+                </div>
                 {children}
             </div>
         </div>
     );
-};
-
-export default Modal;
+}

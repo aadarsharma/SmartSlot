@@ -2,9 +2,8 @@ import connectDB from '@/lib/dbConnect';
 import Booking from '@/models/Booking';
 import Tracking from '@/models/Tracking';
 import { DELIVERY_SLOTS } from '@/lib/timeSlots';
+import { LOCKED_STATUSES } from '@/lib/status';
 import { NextResponse } from 'next/server';
-
-const LOCKED_STATUSES = ['OutForDelivery', 'Delivered', 'Cancelled'];
 
 const fail = (error, status) => NextResponse.json({ error }, { status });
 

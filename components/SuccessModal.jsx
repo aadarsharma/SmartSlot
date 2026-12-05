@@ -1,47 +1,22 @@
-'use client'
+"use client";
 
-import { useRouter } from 'next/navigation'
-import React from 'react';
+import Link from "next/link";
+import { useState } from "react";
+import Modal from "@/components/Modal";
 
-const SuccessModal = ({ isOpen, onClose, trackingId }) => {
+export default function SuccessModal({ trackingId, onClose }) {
+    const [copied, setCopied] = useState(false);
 
-    const router = useRouter();
-
-    if (!isOpen) return null;
-
-    const handleTrackClick = () => {
-        // Navigate to the tracking page
-        router.push(`/tracking/${trackingId}`);
-    };
+    const copy = () => navigator.clipboard?.writeText(trackingId).then(() => setCopied(true), () => {});
 
     return (
-        <div className="fixed inset-0 flex items-center justify-center bg-black bg-opacity-50">
-            <div className="bg-white p-6 rounded-lg shadow-md w-11/12 max-w-md absolute">
-                <h3 className="text-lg font-bold mb-4">Booking Successful!</h3>
-                <p className="mb-4">Your booking was created successfully. You can track your booking using the link below:</p>
-
-                {/* Show ID */}
-                <div className="mb-4">
-                    <span className="font-bold">Tracking ID:</span> {trackingId}
-                </div>
-                <div className="flex justify-center items-center mb-4">
-                    <button
-                        onClick={handleTrackClick}
-                        className="bg-orange-500 text-white px-4 py-2 rounded-md hover:bg-blue-400 transition duration-200"
-                    >
-                        Track your booking
-                    </button>
-                </div>
-                <button
-                    onClick={() => onClose()}
-
-                    className="bg-gray-200  px-4 py-2 rounded-full hover:bg-red-100  transition duration-200  absolute top-4 right-4"
-                >
-                    X
-                </button>
+        <Modal isOpen onClose={onClose} title="Booking confirmed">
+            <p className="text-sm text-slate-600">Keep this tracking number to follow or reschedule your parcel.</p>
+            <p className="mt-3 break-all rounded-lg bg-slate-100 px-3 py-2 font-mono text-sm text-slate-900">{trackingId}</p>
+            <div className="mt-4 flex flex-wrap justify-end gap-2">
+                <button type="button" className="btn-secondary" onClick={copy}>{copied ? "Copied" : "Copy number"}</button>
+                <Link href={`/tracking/${trackingId}`} className="btn-primary">Track parcel</Link>
             </div>
-        </div>
+        </Modal>
     );
-};
-
-export default SuccessModal;
+}

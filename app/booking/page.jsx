@@ -1,387 +1,176 @@
 "use client";
 
-import { useState } from "react";
 import axios from "axios";
-import { DELIVERY_SLOTS } from "@/lib/timeSlots";
+import { useCallback, useState } from "react";
+import { FaCheckCircle, FaMapMarkerAlt } from "react-icons/fa";
+import DateTimePicker from "@/components/DateTimePicker";
+import LocationModal from "@/components/LocationModal";
+import SuccessModal from "@/components/SuccessModal";
 import { saveBooking } from "@/lib/savedBookings";
+import { DELIVERY_SLOTS } from "@/lib/timeSlots";
 
-import dynamic from 'next/dynamic';
+const DEFAULT_CENTER = { lat: 18.5204, lng: 73.8567 }; // Pune
 
-const LocationModal = dynamic(() => import('@/components/LocationModal'), { ssr: false });
-const DateTimePicker = dynamic(() => import('@/components/DateTimePicker'), { ssr: false });
-const SuccessModal = dynamic(() => import('@/components/SuccessModal'), { ssr: false });
-const Loading = dynamic(() => import('@/components/Loading'), { ssr: false });
+const EMPTY_FORM = {
+  senderName: "",
+  senderPhone: "",
+  senderPincode: "",
+  recipientName: "",
+  recipientPhone: "",
+  recipientPincode: "",
+  pickupAddress: "",
+  deliveryAddress: "",
+  parcelWeight: "",
+  deliveryTime: DELIVERY_SLOTS[0],
+  pickupLocation: null,
+  deliveryLocation: null,
+  pickupDateTime: { date: "", timeSlot: "" },
+};
 
-const center = { lat: 28.6139, lng: 77.209 };
+const PHONE = { type: "tel", inputMode: "tel", pattern: "(\\+91[ \\-]?)?[0-9]{10}", title: "10-digit mobile number, optionally starting with +91" };
+const PINCODE = { inputMode: "numeric", pattern: "[0-9]{6}", maxLength: 6, title: "6-digit pincode" };
 
-const SendParcel = () => {
-  const [senderName, setSenderName] = useState("");
-  const [senderPhone, setSenderPhone] = useState("");
-  const [senderPincode, setSenderPincode] = useState("");
-  const [recipientName, setRecipientName] = useState("");
-  const [recipientPhone, setRecipientPhone] = useState("");
-  const [recipientPincode, setRecipientPincode] = useState("");
-  const [pickupAddress, setPickupAddress] = useState("");
-  const [deliveryAddress, setDeliveryAddress] = useState("");
-  const [parcelWeight, setParcelWeight] = useState("");
-  const [deliveryTime, setDeliveryTime] = useState(DELIVERY_SLOTS[0]);
-  const [pickupLocation, setPickupLocation] = useState(center);
-  const [deliveryLocation, setDeliveryLocation] = useState(center);
-  const [isPickupModalOpen, setPickupModalOpen] = useState(false);
-  const [isDeliveryModalOpen, setDeliveryModalOpen] = useState(false);
-  const [pickupDateTime, setPickupDateTime] = useState({ date: "", timeSlot: "" });
+// Looks up an address with Google Geocoding. Returns null if unavailable.
+async function geocode(address) {
+  const key = process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY;
+  if (!key || address.trim().length < 3) return null;
+  try {
+    const { data } = await axios.get("https://maps.googleapis.com/maps/api/geocode/json", { params: { address, key } });
+    return data.results[0]?.geometry.location ?? null;
+  } catch {
+    return null;
+  }
+}
 
+function Section({ title, children }) {
+  return (
+    <fieldset className="card">
+      <legend className="sr-only">{title}</legend>
+      <h2 className="mb-4 text-lg font-semibold">{title}</h2>
+      <div className="grid gap-4 sm:grid-cols-2">{children}</div>
+    </fieldset>
+  );
+}
+
+export default function SendParcel() {
+  const [form, setForm] = useState(EMPTY_FORM);
+  const [picking, setPicking] = useState(null); // { field, title, start }
+  const [error, setError] = useState("");
   const [isLoading, setIsLoading] = useState(false);
-
-  // Success modal
-  const [isModalOpen, setIsModalOpen] = useState(false);
   const [trackingId, setTrackingId] = useState(null);
 
-  const handleDateTimeChange = ({ date, timeSlot }) => {
-    setPickupDateTime({ date, timeSlot });
+  const set = (name, value) => setForm((current) => ({ ...current, [name]: value }));
+  const closePicker = useCallback(() => setPicking(null), []);
+  const closeSuccess = useCallback(() => setTrackingId(null), []);
+
+  const openPicker = async (field, address, title) => {
+    const start = form[field] ?? (await geocode(address)) ?? DEFAULT_CENTER;
+    setPicking({ field, title, start });
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-
-    if (
-      !senderName ||
-      !senderPhone ||
-      !senderPincode ||
-      !recipientName ||
-      !recipientPhone ||
-      !recipientPincode ||
-      !pickupAddress ||
-      !deliveryAddress ||
-      !parcelWeight ||
-      !pickupDateTime.date ||
-      !pickupDateTime.timeSlot
-    ) {
-      alert("Please fill in all the fields.");
+    setError("");
+    if (!form.pickupLocation || !form.deliveryLocation) {
+      setError("Please set both the pickup and delivery locations on the map.");
       return;
     }
 
     setIsLoading(true);
-    handleBooking();
-  };
-
-  // Booking Call request
-
-  const handleBooking = async () => {
     try {
-      const data = {
-        senderName,
-        senderPhone,
-        senderPincode,
-        recipientName,
-        recipientPhone,
-        recipientPincode,
-        pickupAddress,
-        deliveryAddress,
-        parcelWeight,
-        deliveryTime,
-        pickupLocation,
-        deliveryLocation,
-        pickupDateTime,
-      };
-
-      const response = await axios.post("/api/booking", data);
-      const trackingID = response.data.tracking.trackingNumber;
-      saveBooking(trackingID);
-      setTrackingId(trackingID);
-      setIsModalOpen(true);
-    } catch (error) {
-      console.error("Error booking parcel:", error);
-      alert("Error booking parcel. Please try again.");
+      const { data } = await axios.post("/api/booking", form);
+      saveBooking(data.tracking.trackingNumber);
+      setTrackingId(data.tracking.trackingNumber);
+      setForm(EMPTY_FORM);
+    } catch (err) {
+      setError(err.response?.status === 400
+        ? "Some details were not accepted. Please check the form."
+        : "We couldn't save your booking. Please try again in a moment.");
     } finally {
       setIsLoading(false);
     }
   };
 
-  // validate address
-  const handleAddressValidation = async (address) => {
+  const input = (name, label, props = {}) => (
+    <div>
+      <label className="label" htmlFor={name}>{label}</label>
+      <input id={name} className="input" required value={form[name]} onChange={(e) => set(name, e.target.value)} {...props} />
+    </div>
+  );
 
-    try {
-
-      if (!address || address.length < 3) {
-        alert("Please enter a valid address.");
-        return;
-      }
-      if (!process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY) {
-        console.error("Google Maps API Key not found.");
-        return
-      }
-
-      const response = await axios.get(`https://maps.googleapis.com/maps/api/geocode/json`, {
-        params: {
-          address: address,
-          key: process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY,
-        },
-      });
-
-      if (response.data.results.length > 0) {
-        const { lat, lng } = response.data.results[0].geometry.location;
-
-        return { lat, lng }; // Return the coordinates
-      } else {
-        console.warn("Address not found");
-      }
-    } catch (error) {
-      console.error("Error fetching geocode data: ", error);
-    }
-  };
-
-  const handlePickupValidation = async () => {
-    const location = await handleAddressValidation(pickupAddress);
-    if (location) {
-      setPickupLocation(location); // Set the pickup location with coordinates
-      setPickupModalOpen(true); // Open the pickup modal
-    }
-  };
-
-  const handleDeliveryValidation = async () => {
-    const location = await handleAddressValidation(deliveryAddress);
-    if (location) {
-      setDeliveryLocation(location); // Set the delivery location with coordinates
-      setDeliveryModalOpen(true); // Open the delivery modal
-    }
+  const address = (name, label, field) => {
+    const location = form[field];
+    return (
+      <div className="sm:col-span-2">
+        <label className="label" htmlFor={name}>{label}</label>
+        <textarea id={name} rows={2} required className="input" value={form[name]} onChange={(e) => set(name, e.target.value)} />
+        <div className="mt-2 flex flex-wrap items-center gap-3">
+          <button type="button" className="btn-secondary" onClick={() => openPicker(field, form[name], `${label} on map`)}>
+            <FaMapMarkerAlt aria-hidden /> {location ? "Adjust pin" : "Set on map"}
+          </button>
+          {location && (
+            <span className="flex items-center gap-1.5 text-sm text-emerald-700">
+              <FaCheckCircle aria-hidden /> Pinned at {location.lat.toFixed(4)}, {location.lng.toFixed(4)}
+            </span>
+          )}
+        </div>
+      </div>
+    );
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center p-6 bg-gray-50 text-gray-600">
-      <div className="w-full max-w-5xl p-8 bg-white rounded-lg shadow-xl">
-        <h2 className="text-3xl font-bold mb-6 text-red-600 text-center">
-          Parcel Booking Form
-        </h2>
-        <form onSubmit={handleSubmit}>
+    <div className="page max-w-3xl">
+      <h1 className="text-3xl font-bold">Send a parcel</h1>
+      <p className="mt-1 text-slate-600">All fields are required.</p>
 
-          {/* Sender Information */}
-          <h3 className="text-xl font-semibold text-gray-700 mb-4">Sender Information</h3>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
-            <div>
-              <label className="block text-gray-700 font-semibold mb-2">Sender Name</label>
-              <input
-                type="text"
-                value={senderName}
-                onChange={(e) => setSenderName(e.target.value)}
-                className="w-full px-4 py-2 border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
-                required
-              />
-            </div>
-            <div>
-              <label className="block text-gray-700 font-semibold mb-2">Sender Phone</label>
-              <input
-                type="text"
-                value={senderPhone}
-                onChange={(e) => setSenderPhone(e.target.value)}
-                className="w-full px-4 py-2 border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
-                required
-              />
-            </div>
-            <div>
-              <label className="block text-gray-700 font-semibold mb-2">Sender Pincode</label>
-              <input
-                type="text"
-                value={senderPincode}
-                onChange={(e) => setSenderPincode(e.target.value)}
-                className="w-full px-4 py-2 border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
-                required
-              />
-            </div>
-          </div>
-          <hr className="my-6" />
+      <form onSubmit={handleSubmit} className="mt-6 space-y-5">
+        <Section title="Sender">
+          {input("senderName", "Name", { autoComplete: "name" })}
+          {input("senderPhone", "Phone", PHONE)}
+          {input("senderPincode", "Pincode", PINCODE)}
+        </Section>
 
-          {/* Recipient Information */}
-          <h3 className="text-xl font-semibold text-gray-700 mb-4">Recipient Information</h3>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
-            <div>
-              <label className="block text-gray-700 font-semibold mb-2">Recipient Name</label>
-              <input
-                type="text"
-                value={recipientName}
-                onChange={(e) => setRecipientName(e.target.value)}
-                className="w-full px-4 py-2 border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
-                required
-              />
-            </div>
-            <div>
-              <label className="block text-gray-700 font-semibold mb-2">Recipient Phone</label>
-              <input
-                type="text"
-                value={recipientPhone}
-                onChange={(e) => setRecipientPhone(e.target.value)}
-                className="w-full px-4 py-2 border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
-                required
-              />
-            </div>
-            <div>
-              <label className="block text-gray-700 font-semibold mb-2">Recipient Pincode</label>
-              <input
-                type="text"
-                value={recipientPincode}
-                onChange={(e) => setRecipientPincode(e.target.value)}
-                className="w-full px-4 py-2 border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
-                required
-              />
-            </div>
-          </div>
-          <hr className="my-6" />
-          <h3 className="text-xl font-semibold text-gray-700 mb-4">Address Information</h3>
+        <Section title="Recipient">
+          {input("recipientName", "Name")}
+          {input("recipientPhone", "Phone", PHONE)}
+          {input("recipientPincode", "Pincode", PINCODE)}
+        </Section>
 
-          {/* Addresses */}
-          <div className="mb-6">
-            <label className="block text-gray-700 font-semibold mb-2">Pickup Address</label>
-            <textarea
-              value={pickupAddress}
-              onChange={(e) => setPickupAddress(e.target.value)}
-              onBlur={handlePickupValidation}
+        <Section title="Pickup">
+          {address("pickupAddress", "Pickup address", "pickupLocation")}
+          <DateTimePicker value={form.pickupDateTime} onChange={(value) => set("pickupDateTime", value)} />
+        </Section>
 
-              className="w-full px-4 py-2 border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
-              required
-            />
-          </div>
-
-          {/* Pickup Location */}
-          <div className="mb-4">
-            <h3 className=" font-bold text-gray-700">Pickup Location</h3>
-            <button
-              type="button"
-              onClick={() => setPickupModalOpen(true)}
-              className="mt-2 border-2 border-red-500  px-4 py-2 rounded-full hover:bg-red-500 hover:text-white transition duration-200 flex"
-            >
-              <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="size-6">
-                <path strokeLinecap="round" strokeLinejoin="round" d="M15 10.5a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z" />
-                <path strokeLinecap="round" strokeLinejoin="round" d="M19.5 10.5c0 7.142-7.5 11.25-7.5 11.25S4.5 17.642 4.5 10.5a7.5 7.5 0 1 1 15 0Z" />
-              </svg>
-
-              Change Pickup Location
-            </button>
-            <p className="mt-2 text-gray-600"><strong>
-
-              Coordinates:
-            </strong>
-              {`${pickupLocation.lat.toFixed(4)}, ${pickupLocation.lng.toFixed(4)}`}</p>
-          </div>
-
-          {/* DateTime Picker */}
-          <DateTimePicker label="Choose Pickup Date & Time" onChange={handleDateTimeChange} />
-          <hr className="my-6" />
-
-          {/* Delivery Address */}
-          <div className="mb-6">
-            <label className="block text-gray-700 font-semibold mb-2">Delivery Address</label>
-            <textarea
-              value={deliveryAddress}
-              onChange={(e) => setDeliveryAddress(e.target.value)}
-              onBlur={handleDeliveryValidation}
-              className="w-full px-4 py-2 border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
-              required
-            />
-          </div>
-
-          {/* Delivery Location */}
-          <div className="mb-4">
-            <h3 className=" font-bold text-gray-700">Delivery Location</h3>
-            <button
-              type="button"
-              onClick={() => setDeliveryModalOpen(true)}
-              className="mt-2 border-2 border-red-500  px-4 py-2 rounded-full hover:bg-red-500 hover:text-white transition duration-200 flex"
-            >
-              <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="size-6">
-                <path strokeLinecap="round" strokeLinejoin="round" d="M15 10.5a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z" />
-                <path strokeLinecap="round" strokeLinejoin="round" d="M19.5 10.5c0 7.142-7.5 11.25-7.5 11.25S4.5 17.642 4.5 10.5a7.5 7.5 0 1 1 15 0Z" />
-              </svg>
-
-              Change Delivery Location
-            </button>
-            <p className="mt-2 text-gray-600">
-              <strong>
-
-                Coordinates:
-              </strong>
-              {`${deliveryLocation.lat.toFixed(4)}, ${deliveryLocation.lng.toFixed(4)}`}
-            </p>
-          </div>
-
-          {/* Delivery Time */}
-          <div className="mb-6">
-            <label className="block text-gray-700 font-semibold mb-2">Delivery Time</label>
-            <select
-              value={deliveryTime}
-              onChange={(e) => setDeliveryTime(e.target.value)}
-              className="w-full px-4 py-2 border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
-              required
-            >
-              {DELIVERY_SLOTS.map((slot) => (
-                <option key={slot} value={slot}>{slot}</option>
-              ))}
+        <Section title="Delivery">
+          {address("deliveryAddress", "Delivery address", "deliveryLocation")}
+          <div>
+            <label className="label" htmlFor="deliveryTime">Delivery window</label>
+            <select id="deliveryTime" className="input" value={form.deliveryTime} onChange={(e) => set("deliveryTime", e.target.value)}>
+              {DELIVERY_SLOTS.map((slot) => <option key={slot}>{slot}</option>)}
             </select>
           </div>
+          {input("parcelWeight", "Parcel weight (kg)", { type: "number", min: "0.01", step: "0.01" })}
+        </Section>
 
-          {/* Parcel Information */}
-          <div className="mb-6">
-            <label className="block text-gray-700 font-semibold mb-2">Parcel Weight (kg)</label>
-            <input
-              type="number"
-              value={parcelWeight}
-              onChange={(e) => setParcelWeight(e.target.value)}
-              className="w-full px-4 py-2 border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
-              required
-            />
-          </div>
+        {error && <p role="alert" className="rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700">{error}</p>}
 
-          {/* Submit Button */}
-          <div className="flex justify-center">
+        <button type="submit" disabled={isLoading} className="btn-primary w-full py-3">
+          {isLoading ? "Booking..." : "Confirm booking"}
+        </button>
+      </form>
 
-            {
-              isLoading ?
-                <Loading /> :
-
-                <button
-                  type="submit"
-                  className="bg-red-600 text-white font-semibold px-6 py-3 rounded-lg hover:bg-red-700 transition duration-300"
-                >
-                  Submit
-                </button>
-            }
-          </div>
-        </form>
-      </div>
-
-      {/* Pickup Modal */}
-      <LocationModal
-        isOpen={isPickupModalOpen}
-        onClose={(loc) => {
-          if (loc) {
-            setPickupLocation(loc); // Only set location if a valid location is provided
-          }
-          setPickupModalOpen(false); // Always close the modal
-        }}
-        location={pickupLocation}
-        setLocation={setPickupLocation}
-      />
-
-      {/* Delivery Modal */}
-      <LocationModal
-        isOpen={isDeliveryModalOpen}
-        onClose={(loc) => {
-          if (loc) {
-            setDeliveryLocation(loc); // Only set location if a valid location is provided
-          }
-          setDeliveryModalOpen(false); // Always close the modal
-        }}
-        location={deliveryLocation}
-        setLocation={setDeliveryLocation}
-      />
-
-      {/* Success Modal */}
-      <SuccessModal
-        isOpen={isModalOpen}
-        trackingId={trackingId}
-        onClose={() => setIsModalOpen(false)}
-      />
+      {picking && (
+        <LocationModal
+          title={picking.title}
+          start={picking.start}
+          onCancel={closePicker}
+          onConfirm={(location) => {
+            set(picking.field, location);
+            closePicker();
+          }}
+        />
+      )}
+      {trackingId && <SuccessModal trackingId={trackingId} onClose={closeSuccess} />}
     </div>
   );
 }
-
-export default SendParcel;

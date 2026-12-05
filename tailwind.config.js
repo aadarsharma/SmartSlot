@@ -1,19 +1,21 @@
 /** @type {import('tailwindcss').Config} */
 module.exports = {
-  content: [
-    "./pages/**/*.{js,ts,jsx,tsx,mdx}",
-    "./components/**/*.{js,ts,jsx,tsx,mdx}",
-    "./app/**/*.{js,ts,jsx,tsx,mdx}",
-  ],
+  content: ["./app/**/*.{js,jsx}", "./components/**/*.{js,jsx}"],
   theme: {
     extend: {
       fontFamily: {
-        lexend: ['Lexend', 'sans-serif'],
-        poppins: ['Poppins', 'sans-serif'],
+        sans: ["var(--font-poppins)", "system-ui", "sans-serif"],
       },
       colors: {
-        background: "var(--background)",
-        foreground: "var(--foreground)",
+        brand: {
+          50: "#fdf2f7",
+          100: "#fbe4ee",
+          200: "#f5c2d8",
+          500: "#c13a73",
+          600: "#a2255a",
+          700: "#861c4b",
+          900: "#4e1244",
+        },
       },
     },
   },
